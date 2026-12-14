@@ -105,7 +105,7 @@ var rates = map[string]struct {
 	n     int
 }{}
 
-func allowAttempt(r *http.Request, key string, limit int, period time.Duration) bool {
+func requestHost(r *http.Request) string {
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
 	cfgMu.RLock()
 	trust := cfg.TrustProxy
@@ -115,7 +115,11 @@ func allowAttempt(r *http.Request, key string, limit int, period time.Duration) 
 			host = ip.String()
 		}
 	}
-	key = host + ":" + key
+	return host
+}
+
+func allowAttempt(r *http.Request, key string, limit int, period time.Duration) bool {
+	key = requestHost(r) + ":" + key
 	rateMu.Lock()
 	defer rateMu.Unlock()
 	now := time.Now()

@@ -1,11 +1,14 @@
 package main
 
 import (
+	"log"
 	"net"
 	"net/http"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/oschwald/maxminddb-golang"
 )
 
 const pagesOrigin = "https://phicomm-io.github.io"
@@ -20,6 +23,32 @@ func pagesEnabled() bool {
 	cfgMu.RLock()
 	defer cfgMu.RUnlock()
 	return strings.TrimRight(cfg.PublicURL, "/") == "https://mqtt.fjrcn.cn"
+}
+
+var pagesGeo *maxminddb.Reader
+
+func openPagesGeo(path string) {
+	db, err := maxminddb.Open(path)
+	if err != nil {
+		log.Printf("website region lookup disabled: %v", err)
+		return
+	}
+	pagesGeo = db
+}
+
+func pagesCountry(r *http.Request) string {
+	if pagesGeo == nil {
+		return ""
+	}
+	var record struct {
+		Country struct {
+			Code string `maxminddb:"iso_code"`
+		} `maxminddb:"country"`
+	}
+	if err := pagesGeo.Lookup(net.ParseIP(requestHost(r)), &record); err != nil {
+		return ""
+	}
+	return record.Country.Code
 }
 
 type pagesEvent struct {
@@ -93,8 +122,8 @@ func handlePagesEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	browser, os := analyticsAgent(r.UserAgent())
-	_, err := app.store.Exec(`INSERT INTO pages_events(ts,visitor,visit,event,page,model,version,variant,kind,referrer,screen,browser,os)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, time.Now().Unix(), digest("pages:"+e.Visitor), digest("pages:"+e.Session), e.Event, e.Page, path[1], e.Version, e.Variant, e.Kind, e.Referrer, e.Screen, browser, os)
+	_, err := app.store.Exec(`INSERT INTO pages_events(ts,visitor,visit,event,page,model,version,variant,kind,referrer,screen,browser,os,country)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, time.Now().Unix(), digest("pages:"+e.Visitor), digest("pages:"+e.Session), e.Event, e.Page, path[1], e.Version, e.Variant, e.Kind, e.Referrer, e.Screen, browser, os, pagesCountry(r))
 	if err != nil {
 		operationError(w, err)
 		return
@@ -183,6 +212,7 @@ func handlePagesAnalytics(w http.ResponseWriter, r *http.Request) {
 		"trend":     `SELECT date(ts,'unixepoch','+8 hours'),COUNT(DISTINCT visitor) FROM pages_events WHERE ts>=? AND event='pageview' GROUP BY 1 ORDER BY 1`,
 		"pages":     `SELECT page,COUNT(*) FROM pages_events WHERE ts>=? AND event='pageview' GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 20`,
 		"referrers": `SELECT referrer,COUNT(DISTINCT visit) FROM pages_events WHERE ts>=? AND event='pageview' GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 20`,
+		"countries": `SELECT country,COUNT(DISTINCT visitor) FROM pages_events WHERE ts>=? AND event='pageview' GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 20`,
 		"screens":   `SELECT screen,COUNT(DISTINCT visitor) FROM pages_events WHERE ts>=? AND event='pageview' GROUP BY 1 ORDER BY 2 DESC`,
 		"actions":   `SELECT event,COUNT(DISTINCT visitor) FROM pages_events WHERE ts>=? AND event NOT IN ('pageview','download') GROUP BY 1 ORDER BY 2 DESC`,
 		"versions":  `SELECT version,COUNT(*) FROM pages_events WHERE ts>=? AND event='download' AND variant NOT IN ('screen','controller') GROUP BY 1 ORDER BY 2 DESC,1 LIMIT 20`,

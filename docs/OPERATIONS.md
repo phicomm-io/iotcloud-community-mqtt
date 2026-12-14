@@ -48,6 +48,8 @@ Nodes have independent accounts, credentials, devices and sessions. Initialize s
 
 国内节点（`public_url` 为 `https://mqtt.fjrcn.cn`）的「平台管理 → 访问统计 → 官网统计」按北京时间展示 GitHub Pages 流量。官网从 `https://phicomm-io.github.io` 向 `/api/analytics/pages` 匿名上报，管理员使用 `/api/admin/analytics/pages?days=7` 查询，范围支持 1、7、30、90 天。访客按浏览器标识去重，30 分钟无操作后重新计次。设备转化率为同一统计周期内访问该设备下载页且点击下载的人数占该页访客的比例。明细保留 90 个自然日，长期保留每日浏览量、独立访客数和下载点击人数。
 
+将 [DB-IP Country Lite](https://db-ip.com/db/download/ip-to-country-lite) 的 MMDB 文件解压到应用数据库同目录，命名为 `dbip-country-lite.mmdb`，原子替换后重启后端。官网统计只保存国家或地区代码，缺少数据库或匹配失败时显示“未知”。多层代理部署需由公网入口覆盖 `X-Real-IP`，内层代理仅信任入口地址，在 `/api/analytics/pages` 转发解析后的地址，并开启后端 `trust_proxy`。
+
 巴法云使用用户自己的密钥，由后台中转；设备继续连接原 MQTT。配置、主题类型、密钥备份及验证见[巴法云转发](bemfa-cloud.md)。
 
 Announcements are disabled by default and preserve administrator-provided text. Cloud analytics retains anonymous events for 90 days and does not store account names, MAC/IP addresses, complete referrers or command parameters. See the Bemfa guide for per-account forwarding and encrypted key storage.

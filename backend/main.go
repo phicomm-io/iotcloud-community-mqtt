@@ -204,6 +204,12 @@ func main() {
 		log.Fatal(err)
 	}
 	defer store.Close()
+	if pagesEnabled() {
+		openPagesGeo(filepath.Join(filepath.Dir(cfg.DBPath), "dbip-country-lite.mmdb"))
+		if pagesGeo != nil {
+			defer pagesGeo.Close()
+		}
+	}
 	broker, err := newDynamicBroker(cfg.BrokerURL, cfg.BrokerCA, cfg.BrokerAdminUsername, pass)
 	if err != nil {
 		log.Fatal(err)
