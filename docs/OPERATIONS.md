@@ -44,11 +44,15 @@ Nodes have independent accounts, credentials, devices and sessions. Initialize s
 
 默认关闭公告。可在配置文件或管理员页面管理，数据库保存值优先于 YAML。正文最多 300 字，按钮最多 40 字，链接支持 HTTP/HTTPS；`audience` 为 `before_login` 或 `after_login`。公告属于管理员输入内容，语言切换不会改写正文。
 
-内置统计按 UTC 聚合，保留 90 天，只记录匿名访客/访问哈希、固定页面与型号、来源域名及客户端类别；不记录账号、MAC、IP、完整来源 URL 或控制参数。统计和设备登记数量分别展示。
+云平台统计按 UTC 聚合，保留 90 天，只记录匿名访客/访问哈希、固定页面与型号、来源域名及客户端类别；不记录账号、MAC、IP、完整来源 URL 或控制参数。统计和设备登记数量分别展示。
+
+国内节点（`public_url` 为 `https://mqtt.fjrcn.cn`）的「平台管理 → 访问统计 → 官网统计」按北京时间展示 GitHub Pages 流量。官网从 `https://phicomm-io.github.io` 向 `/api/analytics/pages` 匿名上报，管理员使用 `/api/admin/analytics/pages?days=7` 查询，范围支持 1、7、30、90 天。访客按浏览器标识去重，30 分钟无操作后重新计次。设备转化率为同一统计周期内访问该设备下载页且点击下载的人数占该页访客的比例。明细保留 90 个自然日，长期保留每日浏览量、独立访客数和下载点击人数。
 
 巴法云使用用户自己的密钥，由后台中转；设备继续连接原 MQTT。配置、主题类型、密钥备份及验证见[巴法云转发](bemfa-cloud.md)。
 
-Announcements are disabled by default and preserve administrator-provided text. Analytics retains anonymous aggregates for 90 days and does not store account names, MAC/IP addresses, complete referrers or command parameters. See the Bemfa guide for per-account forwarding and encrypted key storage.
+Announcements are disabled by default and preserve administrator-provided text. Cloud analytics retains anonymous events for 90 days and does not store account names, MAC/IP addresses, complete referrers or command parameters. See the Bemfa guide for per-account forwarding and encrypted key storage.
+
+The China node collects GitHub Pages events separately. Website analytics uses UTC+8 days, an anonymous browser ID and a 30-minute inactivity timeout. Per-device conversion counts visitors who also clicked a download on that device page during the selected period. After 90 calendar days only daily page view, visitor and download visitor totals remain.
 
 ## 预构建镜像与更新
 
