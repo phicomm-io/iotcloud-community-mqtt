@@ -96,6 +96,12 @@ func openStore(path string) (*Store, error) {
  CREATE TABLE IF NOT EXISTS device_wire(username TEXT NOT NULL REFERENCES users(username) ON DELETE CASCADE,mqtt_username TEXT NOT NULL,mac TEXT NOT NULL,format TEXT NOT NULL,wire_version INTEGER NOT NULL,firmware_version TEXT NOT NULL,variant TEXT NOT NULL,PRIMARY KEY(username,mqtt_username,mac));
  CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS analytics_events(id INTEGER PRIMARY KEY,ts INTEGER NOT NULL,visitor TEXT NOT NULL,visit TEXT NOT NULL,event TEXT NOT NULL,page TEXT NOT NULL,model TEXT NOT NULL,referrer TEXT NOT NULL,browser TEXT NOT NULL,os TEXT NOT NULL,screen TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS pages_events(
+   ts INTEGER NOT NULL, visitor TEXT NOT NULL, visit TEXT NOT NULL, event TEXT NOT NULL, page TEXT NOT NULL,
+   model TEXT NOT NULL, version TEXT NOT NULL, variant TEXT NOT NULL, kind TEXT NOT NULL,
+   referrer TEXT NOT NULL, screen TEXT NOT NULL, browser TEXT NOT NULL, os TEXT NOT NULL, country TEXT NOT NULL DEFAULT '');
+ CREATE INDEX IF NOT EXISTS pages_ts ON pages_events(ts);
+ CREATE TABLE IF NOT EXISTS pages_daily(day TEXT PRIMARY KEY, views INTEGER NOT NULL, visitors INTEGER NOT NULL, downloaders INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS verification_emails(id INTEGER PRIMARY KEY AUTOINCREMENT,email TEXT NOT NULL,code TEXT NOT NULL DEFAULT '',created_at INTEGER NOT NULL,sent_at INTEGER NOT NULL DEFAULT 0,expires_at INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL,detail TEXT NOT NULL DEFAULT '',registered_at INTEGER NOT NULL DEFAULT 0,username TEXT NOT NULL DEFAULT '');
  CREATE INDEX IF NOT EXISTS verification_email_lookup ON verification_emails(email,id DESC);
  CREATE INDEX IF NOT EXISTS verification_created ON verification_emails(created_at);

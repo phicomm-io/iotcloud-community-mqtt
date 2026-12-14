@@ -119,18 +119,25 @@ func analyticsRows(query string, args ...interface{}) ([]metricRow, error) {
 	}
 	return list, rows.Err()
 }
-func handleAnalytics(w http.ResponseWriter, r *http.Request) {
+func analyticsDays(w http.ResponseWriter, r *http.Request) int {
 	if !method(w, r, "GET") {
-		return
+		return 0
 	}
 	days := 7
 	if value := r.URL.Query().Get("days"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || (n != 1 && n != 7 && n != 30 && n != 90) {
 			jsonError(w, messageText("e.1d9d8f93ea27"), 400)
-			return
+			return 0
 		}
 		days = n
+	}
+	return days
+}
+func handleAnalytics(w http.ResponseWriter, r *http.Request) {
+	days := analyticsDays(w, r)
+	if days == 0 {
+		return
 	}
 	now := time.Now().UTC()
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, 1-days).Unix()
@@ -173,5 +180,6 @@ func handleAnalytics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result["registered_models"] = models
+	result["pages_enabled"] = pagesEnabled()
 	jsonResp(w, result)
 }

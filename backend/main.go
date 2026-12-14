@@ -106,6 +106,8 @@ func digest(s string) string { h := sha256.Sum256([]byte(s)); return hex.EncodeT
 func routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/analytics/event", handleAnalyticsEvent)
+	mux.HandleFunc("/api/analytics/pages", handlePagesEvent)
+	mux.HandleFunc("/api/admin/analytics/pages", adminAuth(handlePagesAnalytics))
 	mux.HandleFunc("/api/admin/analytics", adminAuth(handleAnalytics))
 	mux.HandleFunc("/api/register", handleRegister)
 	mux.HandleFunc("/api/register/status", handleRegisterStatus)
@@ -202,6 +204,12 @@ func main() {
 		log.Fatal(err)
 	}
 	defer store.Close()
+	if pagesEnabled() {
+		openPagesGeo(filepath.Join(filepath.Dir(cfg.DBPath), "dbip-country-lite.mmdb"))
+		if pagesGeo != nil {
+			defer pagesGeo.Close()
+		}
+	}
 	broker, err := newDynamicBroker(cfg.BrokerURL, cfg.BrokerCA, cfg.BrokerAdminUsername, pass)
 	if err != nil {
 		log.Fatal(err)
@@ -245,6 +253,16 @@ func main() {
 		}
 	}()
 	loadSettings()
+	if pagesEnabled() {
+		go func() {
+			for {
+				if err := archivePages(time.Now()); err != nil {
+					log.Printf("archive Pages analytics: %v", err)
+				}
+				time.Sleep(time.Hour)
+			}
+		}()
+	}
 	go func() {
 		for {
 			if err := app.reconcile(); err != nil {
